@@ -1,0 +1,23 @@
+module.exports = function (api) {
+  api.cache(true);
+  return {
+    presets: ['babel-preset-expo'],
+    plugins: [
+      'expo-router/babel',
+      'react-native-reanimated/plugin',
+      [
+        'module-resolver',
+        {
+          alias: {
+            '@': '.',
+            '@components': './components',
+            '@hooks': './hooks',
+            '@services': './services',
+            '@store': './store',
+            '@utils': './utils',
+          },
+        },
+      ],
+    ],
+  };
+};

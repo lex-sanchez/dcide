@@ -1,0 +1,23 @@
+{
+  "name": "dcide",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "npm@10.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "type-check": "turbo run type-check"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Dcide - A decision-making app powered by crowdsourced opinions",
+  "devDependencies": {
+    "turbo": "^2.5.6"
+  }
+}
