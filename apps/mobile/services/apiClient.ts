@@ -190,7 +190,8 @@ class ApiClient {
         throw error;
       }
       
-      if (error instanceof DOMException && error.name === 'AbortError') {
+      // Check for abort error (timeout) - DOMException doesn't exist in React Native
+      if (error && (error as any).name === 'AbortError') {
         console.log(`[API] Request timed out`);
         throw new NetworkError('Request timeout');
       }

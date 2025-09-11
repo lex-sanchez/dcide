@@ -1,6 +1,7 @@
 import { supabase } from './supabase-admin';
 import { VoteDecisionResponse, VoteSubmissionResponse, SkipDecisionResponse } from '@dcide/shared/types/api';
 import { getRateLimitStatus } from '../middleware/rateLimiter';
+import { pointsService } from './services/PointsService';
 
 /**
  * Gets a random decision for a user to vote on
@@ -197,8 +198,6 @@ export async function submitVote(
     }
 
     const newLongestStreak = Math.max(profile.longest_streak, newStreak);
-    const pointsEarned = 5; // Base points per vote
-    const newPoints = profile.points + pointsEarned;
 
     // 6. Perform atomic updates using a transaction-like approach
     // Insert the vote
@@ -241,11 +240,10 @@ export async function submitVote(
       throw new Error(`Failed to update decision vote count: ${decisionUpdateError.message}`);
     }
 
-    // Update user profile (points, streak, last_vote_date)
+    // Update user profile (streak, last_vote_date) - points handled separately by PointsService
     const { error: profileUpdateError } = await supabase
       .from('profiles')
       .update({
-        points: newPoints,
         current_streak: newStreak,
         longest_streak: newLongestStreak,
         last_vote_date: today
@@ -260,6 +258,26 @@ export async function submitVote(
       throw new Error(`Failed to update user profile: ${profileUpdateError.message}`);
     }
 
+    // Award points for voting using PointsService
+    let pointsEarned = 0;
+    let milestonePoints = 0;
+    try {
+      const pointsResult = await pointsService.awardVotePoints(userId, voteData.id, decisionId);
+      pointsEarned = pointsResult.points_awarded;
+      
+      // Check if decision reached milestones and award creator points
+      const { decisionMilestonesService } = await import('./services/DecisionMilestonesService');
+      const milestoneResult = await decisionMilestonesService.checkMilestones(decisionId);
+      milestonePoints = milestoneResult.pointsAwarded;
+      
+      if (milestoneResult.milestonesReached.length > 0) {
+        console.log(`[Vote] Decision ${decisionId} reached milestones:`, milestoneResult.milestonesReached);
+      }
+    } catch (pointsError) {
+      // Log error but don't fail the vote - points can be retroactively awarded
+      console.error('Error awarding points for vote:', pointsError);
+    }
+
     // Return success response
     return {
       success: true,
@@ -271,7 +289,11 @@ export async function submitVote(
       user_stats: {
         points_earned: pointsEarned,
         current_streak: newStreak
-      }
+      },
+      milestone_info: milestonePoints > 0 ? {
+        creator_points_awarded: milestonePoints,
+        message: `Decision creator earned ${milestonePoints} milestone bonus points!`
+      } : undefined
     };
 
   } catch (error) {
@@ -455,6 +477,14 @@ export async function createDecision(
 
     // 5. Sort options by display_order for consistent response
     const sortedOptions = createdOptions.sort((a, b) => a.display_order - b.display_order);
+
+    // 6. Award points for creating a decision
+    try {
+      await pointsService.awardDecisionPoints(userId, decision.id, 'created');
+    } catch (pointsError) {
+      // Log error but don't fail the decision creation - points can be retroactively awarded
+      console.error('Error awarding points for decision creation:', pointsError);
+    }
 
     return {
       decision,

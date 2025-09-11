@@ -206,6 +206,10 @@ export interface VoteSubmissionResponse {
     points_earned: number;
     current_streak: number;
   };
+  milestone_info: {
+    creator_points_awarded: number | null;
+    message: string | null;
+  } | undefined;
 }
 
 export interface SkipDecisionRequest {

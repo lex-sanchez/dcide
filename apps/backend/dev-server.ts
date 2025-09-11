@@ -13,6 +13,7 @@ import authRouter from './api/auth';
 import decisionsRouter from './api/decisions';
 import votesRouter from './api/votes';
 import usersRouter from './api/users';
+import leaderboardRouter from './api/leaderboard';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -51,6 +52,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/decisions', decisionsRouter);
 app.use('/api/votes', votesRouter);
 app.use('/api/users', usersRouter);
+app.use('/api/leaderboard', leaderboardRouter);
 
 // Error handling
 app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
